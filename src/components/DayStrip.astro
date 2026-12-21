@@ -1,0 +1,337 @@
+---
+import { jobs } from '../data/jobs';
+import { DAY, clock, runsAt, skyGradient, sunTimes } from '../lib/day';
+
+// The drawing is made for the day of the build and corrected in the browser. The time itself is
+// left out until the script knows it: without JavaScript a build time would pass for the present.
+const now = new Date();
+const sun = sunTimes(now);
+const left = (minute: number) => `left:${((minute / DAY) * 100).toFixed(3)}%`;
+const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'often' : 'hourly');
+---
+
+<section class="day" aria-labelledby="day-title">
+  <div class="wrap intro">
+    <h2 id="day-title">A day in the systems I run</h2>
+    <p data-readout hidden>
+      <strong data-clock></strong> in Chișinău. Next: <span data-next></span>.
+    </p>
+  </div>
+
+  <day-strip class="sky" style={`background-image:${skyGradient(sun)}`}>
+    <div class="plot">
+      <div class="hours" aria-hidden="true">
+        <span class="edge">00:00</span>
+        {[6, 12, 18].map((h) => (
+          <span style={left(h * 60)}>{clock(h * 60)}</span>
+        ))}
+        <span class="edge end">24:00</span>
+      </div>
+
+      <ul role="list">
+        {jobs.map((job, index) => (
+          <li>
+            <p>
+              <a href={job.href}>{job.name}</a> <span>{job.cadence}</span>
+            </p>
+            <div class="track" aria-hidden="true">
+              {job.schedule.kind === 'every' && job.schedule.minutes < 60 ? (
+                <i class={tickClass(job.schedule.minutes)} />
+              ) : (
+                runsAt(job, now).map((at) => (
+                  <b
+                    data-daily={job.schedule.kind === 'new-york' ? index : undefined}
+                    style={left(at)}
+                  />
+                ))
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div class="now" data-now aria-hidden="true" hidden></div>
+      <input
+        type="range"
+        min="0"
+        max={DAY - 1}
+        step="5"
+        aria-label="Time of day in Chișinău"
+        data-slider
+        hidden
+      />
+    </div>
+  </day-strip>
+
+  <div class="wrap note">
+    <p>
+      The sky follows sunrise and sunset in Chișinău. The schedules come from the code of each
+      system; this is a drawing, not live monitoring.
+    </p>
+    <button type="button" data-reset hidden>
+      Back to now
+    </button>
+  </div>
+</section>
+
+<script>
+  import { jobs } from '../data/jobs';
+  import { DAY, localClock, clock, nextRun, runsAt, skyGradient, sunTimes } from '../lib/day';
+
+  class DayStrip extends HTMLElement {
+    #timer = 0;
+
+    connectedCallback() {
+      const section = this.closest('section')!;
+      const find = <T extends HTMLElement>(name: string) =>
+        section.querySelector<T>(`[data-${name}]`)!;
+      const slider = find<HTMLInputElement>('slider');
+      const reset = find<HTMLButtonElement>('reset');
+      let following = true;
+
+      const show = (minute: number) => {
+        const today = new Date();
+        const next = nextRun(jobs, today, minute);
+        this.style.backgroundImage = skyGradient(sunTimes(today));
+        this.querySelectorAll<HTMLElement>('[data-daily]').forEach((mark) => {
+          const job = jobs[Number(mark.dataset.daily)]!;
+          mark.style.left = `${(runsAt(job, today)[0]! / DAY) * 100}%`;
+        });
+        find('now').style.left = `${(minute / DAY) * 100}%`;
+        find('clock').textContent = clock(minute);
+        find('next').textContent = `${next.job.next} at ${clock(next.at)}`;
+        slider.setAttribute('aria-valuetext', clock(minute));
+      };
+
+      const followClock = () => {
+        const { minutes } = localClock(new Date());
+        slider.value = String(minutes);
+        show(minutes);
+      };
+
+      slider.hidden = false;
+      slider.addEventListener('input', () => {
+        following = false;
+        reset.hidden = false;
+        show(Number(slider.value));
+      });
+      reset.addEventListener('click', () => {
+        following = true;
+        followClock();
+        slider.focus();
+        reset.hidden = true;
+      });
+
+      followClock();
+      find('readout').hidden = false;
+      find('now').hidden = false;
+      this.#timer = window.setInterval(() => following && followClock(), 15_000);
+    }
+
+    disconnectedCallback() {
+      window.clearInterval(this.#timer);
+    }
+  }
+
+  customElements.define('day-strip', DayStrip);
+</script>
+
+<style>
+  .intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .intro h2 {
+    font-size: 1.25rem;
+    letter-spacing: -0.012em;
+  }
+
+  .intro p,
+  .hours {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .intro strong {
+    font-weight: 620;
+  }
+
+  .sky {
+    display: block;
+    color: #fff;
+    background-color: var(--sky-night);
+  }
+
+  .plot {
+    position: relative;
+    overflow: hidden;
+    padding-block: 2.75rem 4.25rem;
+  }
+
+  .hours {
+    position: absolute;
+    inset: 0.75rem 0 auto;
+    height: 1.5rem;
+    font-size: 0.875rem;
+  }
+
+  .hours span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  /* Midnight is the edge of the screen itself, so these two labels stay beside it. */
+  .hours .edge {
+    left: 0.5rem;
+    transform: none;
+  }
+
+  .hours .end {
+    left: auto;
+    right: 0.5rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  li p {
+    padding-inline: var(--gutter);
+    line-height: 1.35;
+  }
+
+  li a {
+    color: inherit;
+    font-weight: 560;
+    text-decoration-color: rgb(255 255 255 / 0.45);
+  }
+
+  li a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  li a:focus-visible,
+  input:focus-visible {
+    outline-color: #fff;
+  }
+
+  .track {
+    position: relative;
+    height: 1.125rem;
+    margin-top: 0.4rem;
+  }
+
+  .track i {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* 1,440 runs a day: at this scale, a solid line. */
+  .constant {
+    background: linear-gradient(#fff, #fff) center / 100% 3px no-repeat;
+  }
+
+  /* 288 runs a day. */
+  .often {
+    background: repeating-linear-gradient(
+        to right,
+        #fff 0 max(1px, calc(100% / 288 * 0.35)),
+        transparent 0 calc(100% / 288)
+      )
+      center / 100% 0.6rem no-repeat;
+  }
+
+  .track b {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #fff;
+  }
+
+  .now {
+    position: absolute;
+    top: 2.4rem;
+    bottom: 2.4rem;
+    width: 2px;
+    margin-left: -1px;
+    background: #ffd36b;
+    pointer-events: none;
+  }
+
+  input {
+    appearance: none;
+    position: absolute;
+    /* Half a thumb wider on each side, so the thumb's centre sits exactly on the time line. */
+    inset: auto -0.875rem 0.9rem;
+    width: calc(100% + 1.75rem);
+    height: 2.75rem;
+    margin: 0;
+    background: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.5)) center / 100% 1px
+      no-repeat;
+    cursor: grab;
+  }
+
+  input:active {
+    cursor: grabbing;
+  }
+
+  input[hidden] {
+    display: none;
+  }
+
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 0;
+    background: #ffd36b;
+  }
+
+  input::-moz-range-thumb {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 0;
+    background: #ffd36b;
+  }
+
+  .note {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem 2rem;
+    padding-top: 1rem;
+    min-height: 4rem;
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .note p {
+    max-width: 42em;
+  }
+
+  button {
+    font: inherit;
+    font-weight: 560;
+    color: var(--link);
+    background: none;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 0.4rem 0.9rem;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: var(--mist);
+  }
+</style>

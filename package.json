@@ -1,0 +1,35 @@
+{
+  "name": "katonr32.github.io",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Portfolio of Dumitru Vataman, backend-focused full-stack developer",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "check": "astro check",
+    "build": "astro build",
+    "preview": "astro preview --port 4321",
+    "test": "playwright test",
+    "assets": "node scripts/assets.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/onest": "^5.3.2",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.12",
+    "playwright-core": "1.63.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^6.0.3"
+  }
+}

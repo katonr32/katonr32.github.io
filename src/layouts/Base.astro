@@ -1,0 +1,227 @@
+---
+import '../styles/global.css';
+import latin from '@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url';
+import { site } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { title, description = site.description, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : site.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/og.png', Astro.site);
+const path = Astro.url.pathname;
+
+const nav = [
+  { href: '/#work', label: 'Work', current: path.startsWith('/work/') },
+  { href: '/about/', label: 'About', current: path === '/about/' },
+  { href: '/cv/', label: 'CV', current: path === '/cv/' },
+];
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: Astro.site?.href,
+  email: `mailto:${site.email}`,
+  jobTitle: 'Full-stack developer',
+  address: { '@type': 'PostalAddress', addressLocality: 'Chișinău', addressCountry: 'MD' },
+  worksFor: [
+    { '@type': 'Organization', name: 'Salt Edge' },
+    { '@type': 'Organization', name: 'Nova Dip IT S.R.L.' },
+  ],
+  sameAs: [site.github, site.linkedin, site.upwork],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href={latin} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Dumitru Vataman. I build software that works the night shift."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="wrap top">
+      <a class="name" href="/">
+        {site.name}
+      </a>
+      <nav aria-label="Main">
+        {nav.map((item) => (
+          <a href={item.href} aria-current={item.current ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))}
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="foot" id="contact">
+      <div class="wrap">
+        <div>
+          <h2>Have something that should run on its own?</h2>
+          <p>
+            For a project, write to <a href={`mailto:${site.companyEmail}`}>{site.companyEmail}</a>.
+            A few lines about the problem are enough to start.
+          </p>
+          <p>
+            For anything else, <a href={`mailto:${site.email}`}>{site.email}</a>.
+          </p>
+        </div>
+        <ul role="list">
+          <li>
+            <a href={site.linkedin} rel="me">
+              LinkedIn
+            </a>
+          </li>
+          <li>
+            <a href={site.github} rel="me">
+              GitHub
+            </a>
+          </li>
+          <li>
+            <a href={site.upwork} rel="me">
+              Upwork
+            </a>
+          </li>
+        </ul>
+        <p class="small">
+          This site sets no cookies and tracks nobody.{' '}
+          <a href={`${site.github}/katonr32.github.io`}>Its code is public</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: var(--gutter);
+    top: -4rem;
+    padding: 0.5rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+    z-index: 10;
+  }
+
+  .skip:focus {
+    top: 0.75rem;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    padding-block: 1.25rem;
+  }
+
+  .name {
+    font-weight: 620;
+    letter-spacing: -0.01em;
+    color: inherit;
+    text-decoration: none;
+    padding-block: 0.4rem;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+  }
+
+  nav a {
+    color: inherit;
+    text-decoration: none;
+    padding-block: 0.4rem;
+  }
+
+  nav a:hover,
+  .name:hover {
+    text-decoration: underline;
+  }
+
+  nav a[aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  .foot {
+    background: var(--mist);
+    margin-top: var(--gap-section);
+    padding-block: clamp(3rem, 6vw, 5rem) 2rem;
+  }
+
+  .foot .wrap {
+    display: grid;
+    gap: 2rem 4rem;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+  }
+
+  .foot h2 {
+    margin-bottom: 0.75rem;
+  }
+
+  .foot ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .small {
+    grid-column: 1 / -1;
+    font-size: 0.9375rem;
+    color: var(--muted);
+    margin-top: 1.5rem;
+  }
+
+  @media (max-width: 40rem) {
+    .foot .wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .top,
+    .foot,
+    .skip {
+      display: none;
+    }
+  }
+</style>
