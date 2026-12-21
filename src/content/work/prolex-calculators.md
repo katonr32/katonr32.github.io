@@ -4,7 +4,7 @@ summary: Penalties, interest, inflation and court fees worked out under Moldovan
 order: 3
 featured: true
 client: Pro-Lex, Chișinău
-role: Backend and most of the frontend, with interface work by two other developers in 2024
+role: Main developer, for the backend, the frontend and deployment
 period: Since September 2023
 stack: [Java 18, Spring Boot 3, MySQL, React 18, OAuth 2, iText, GitHub Actions]
 link: { href: 'https://calc.prolex.md/', label: 'Open the calculator' }

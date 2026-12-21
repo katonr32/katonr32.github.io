@@ -78,19 +78,22 @@ const person = {
             {item.label}
           </a>
         ))}
-        <a href={`mailto:${site.email}`}>Email me</a>
+        <a href="#contact">Contact</a>
       </nav>
     </header>
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <footer class="foot">
+    <footer class="foot" id="contact">
       <div class="wrap">
         <div>
           <h2>Have something that should run on its own?</h2>
           <p>
-            Write to <a href={`mailto:${site.email}`}>{site.email}</a>. A few lines about the
-            problem are enough to start.
+            For a project, write to <a href={`mailto:${site.companyEmail}`}>{site.companyEmail}</a>.
+            A few lines about the problem are enough to start.
+          </p>
+          <p>
+            For anything else, <a href={`mailto:${site.email}`}>{site.email}</a>.
           </p>
         </div>
         <ul role="list">
