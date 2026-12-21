@@ -3,7 +3,9 @@
  * change a line here only when the schedule changes there.
  */
 export type Schedule =
-  { kind: 'every'; minutes: number } | { kind: 'at'; minutes: number } | { kind: 'sun' };
+  | { kind: 'every'; minutes: number }
+  /** Minutes since midnight in New York, the clock this client's nightly run follows. */
+  | { kind: 'new-york'; minutes: number };
 
 export interface Job {
   name: string;
@@ -46,19 +48,11 @@ export const jobs: Job[] = [
     schedule: { kind: 'every', minutes: 60 },
   },
   {
-    name: 'Light scenes switched',
-    cadence: 'at sunrise and sunset',
-    project: 'Property control',
-    href: '/work/property-control/',
-    next: 'light scenes',
-    schedule: { kind: 'sun' },
-  },
-  {
     name: 'New invoices and rebates pulled in',
-    cadence: 'every night at 02:00, server time',
+    cadence: 'every day at 7 PM in New York',
     project: 'Logistics accounting',
     href: '/work/logistics-accounting/',
     next: 'nightly accounting sync',
-    schedule: { kind: 'at', minutes: 120 },
+    schedule: { kind: 'new-york', minutes: 19 * 60 },
   },
 ];

@@ -21,8 +21,8 @@ health data.
 
 - **A theme and plugin written for the practice,** so the team edits treatments and staff without
   touching the layout.
-- **Four complete languages,** each with its own addresses. An automated check stops a release if a
-  translation is missing.
+- **Four complete languages,** each with its own addresses. An automated check flags any
+  missing translation.
 - **Contact requests that do not get lost.** Each one is saved before the email goes out, and
   deleted after 12 months.
 - **No trackers,** so there is no cookie banner either.

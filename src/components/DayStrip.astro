@@ -1,12 +1,11 @@
 ---
 import { jobs } from '../data/jobs';
-import { DAY, chisinauClock, clock, nextRun, runsAt, skyGradient, sunTimes } from '../lib/day';
+import { DAY, clock, runsAt, skyGradient, sunTimes } from '../lib/day';
 
-// Drawn for the moment of the build, then corrected in the browser for the visitor's moment.
+// The drawing is made for the day of the build and corrected in the browser. The time itself is
+// left out until the script knows it: without JavaScript a build time would pass for the present.
 const now = new Date();
 const sun = sunTimes(now);
-const { minutes } = chisinauClock(now);
-const upcoming = nextRun(jobs, sun, minutes);
 const left = (minute: number) => `left:${((minute / DAY) * 100).toFixed(3)}%`;
 const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'often' : 'hourly');
 ---
@@ -14,14 +13,8 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
 <section class="day" aria-labelledby="day-title">
   <div class="wrap intro">
     <h2 id="day-title">A day in the systems I run</h2>
-    <p>
-      <span data-readout>
-        <strong data-clock>{clock(minutes)}</strong> in Chișinău. Next:{' '}
-        <span data-next>
-          {upcoming.job.next} at {clock(upcoming.at)}
-        </span>
-        .
-      </span>
+    <p data-readout hidden>
+      <strong data-clock></strong> in Chișinău. Next: <span data-next></span>.
     </p>
   </div>
 
@@ -36,7 +29,7 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
       </div>
 
       <ul role="list">
-        {jobs.map((job) => (
+        {jobs.map((job, index) => (
           <li>
             <p>
               <a href={job.href}>{job.name}</a> <span>{job.cadence}</span>
@@ -45,8 +38,11 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
               {job.schedule.kind === 'every' && job.schedule.minutes < 60 ? (
                 <i class={tickClass(job.schedule.minutes)} />
               ) : (
-                runsAt(job, sun).map((at, i) => (
-                  <b data-sun={job.schedule.kind === 'sun' ? i : undefined} style={left(at)} />
+                runsAt(job, now).map((at) => (
+                  <b
+                    data-daily={job.schedule.kind === 'new-york' ? index : undefined}
+                    style={left(at)}
+                  />
                 ))
               )}
             </div>
@@ -54,15 +50,13 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
         ))}
       </ul>
 
-      <div class="now" style={left(minutes)} data-now aria-hidden="true"></div>
+      <div class="now" data-now aria-hidden="true" hidden></div>
       <input
         type="range"
         min="0"
         max={DAY - 1}
         step="5"
-        value={minutes}
         aria-label="Time of day in Chișinău"
-        aria-valuetext={clock(minutes)}
         data-slider
         hidden
       />
@@ -71,8 +65,8 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
 
   <div class="wrap note">
     <p>
-      The sky follows today’s sunrise and sunset. The schedules come from the code of each system;
-      this is a drawing, not live monitoring.
+      The sky follows sunrise and sunset in Chișinău. The schedules come from the code of each
+      system; this is a drawing, not live monitoring.
     </p>
     <button type="button" data-reset hidden>
       Back to now
@@ -82,7 +76,7 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
 
 <script>
   import { jobs } from '../data/jobs';
-  import { DAY, chisinauClock, clock, nextRun, skyGradient, sunTimes } from '../lib/day';
+  import { DAY, localClock, clock, nextRun, runsAt, skyGradient, sunTimes } from '../lib/day';
 
   class DayStrip extends HTMLElement {
     #timer = 0;
@@ -96,12 +90,12 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
       let following = true;
 
       const show = (minute: number) => {
-        const sun = sunTimes(new Date());
-        const next = nextRun(jobs, sun, minute);
-        this.style.backgroundImage = skyGradient(sun);
-        this.querySelectorAll<HTMLElement>('[data-sun]').forEach((mark) => {
-          const at = mark.dataset.sun === '0' ? sun.sunrise : sun.sunset;
-          mark.style.left = `${(at / DAY) * 100}%`;
+        const today = new Date();
+        const next = nextRun(jobs, today, minute);
+        this.style.backgroundImage = skyGradient(sunTimes(today));
+        this.querySelectorAll<HTMLElement>('[data-daily]').forEach((mark) => {
+          const job = jobs[Number(mark.dataset.daily)]!;
+          mark.style.left = `${(runsAt(job, today)[0]! / DAY) * 100}%`;
         });
         find('now').style.left = `${(minute / DAY) * 100}%`;
         find('clock').textContent = clock(minute);
@@ -110,7 +104,7 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
       };
 
       const followClock = () => {
-        const { minutes } = chisinauClock(new Date());
+        const { minutes } = localClock(new Date());
         slider.value = String(minutes);
         show(minutes);
       };
@@ -129,6 +123,8 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
       });
 
       followClock();
+      find('readout').hidden = false;
+      find('now').hidden = false;
       this.#timer = window.setInterval(() => following && followClock(), 15_000);
     }
 
@@ -258,12 +254,6 @@ const tickClass = (every: number) => (every === 1 ? 'constant' : every < 60 ? 'o
     bottom: 0;
     width: 3px;
     background: #fff;
-  }
-
-  .track b[data-sun] {
-    width: 1.125rem;
-    border-radius: 50%;
-    transform: translateX(-50%);
   }
 
   .now {

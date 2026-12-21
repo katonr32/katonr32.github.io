@@ -39,7 +39,7 @@ A platform that collects the data itself and gives it back in a form the team al
 
 A sync that runs unattended has to be safe to run twice. Each entry gets a fingerprint made from its
 date, reference and amount, and the database refuses a second copy. If a night fails halfway, the
-job runs again and only the missing rows are added.
+sync can simply run again: only the missing rows are added.
 
 The other challenge was redesigning everything around the sheets without disturbing them. People
 work in those grids all day, so automated checks compare their layout and styles on every change and

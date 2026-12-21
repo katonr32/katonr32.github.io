@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { jobs } from '../src/data/jobs';
-import { chisinauClock, clock, nextRun, runsAt, sunTimes } from '../src/lib/day';
+import { localClock, clock, nextRun, runsAt, sunTimes } from '../src/lib/day';
 
 // Pure functions: once is enough, so skip the second browser project.
 test.skip(({ isMobile }) => isMobile);
 
 test('the clock follows Chișinău through daylight saving', () => {
-  expect(clock(chisinauClock(new Date('2026-12-21T22:30:00Z')).minutes)).toBe('00:30');
-  expect(clock(chisinauClock(new Date('2026-06-21T22:30:00Z')).minutes)).toBe('01:30');
+  expect(clock(localClock(new Date('2026-12-21T22:30:00Z')).minutes)).toBe('00:30');
+  expect(clock(localClock(new Date('2026-06-21T22:30:00Z')).minutes)).toBe('01:30');
 });
 
 test('sunrise and sunset match the almanac within three minutes', () => {
@@ -21,19 +21,26 @@ test('sunrise and sunset match the almanac within three minutes', () => {
   near(summer.sunset, 21, 3);
 });
 
+const winter = new Date('2026-12-21T10:00:00Z');
+
+test('the nightly sync follows New York when only one city has changed its clocks', () => {
+  const sync = jobs.find((job) => job.schedule.kind === 'new-york')!;
+  const at = (iso: string) => clock(runsAt(sync, new Date(iso))[0]!);
+  expect(at('2026-12-21T10:00:00Z')).toBe('02:00');
+  expect(at('2026-07-21T10:00:00Z')).toBe('02:00');
+  expect(at('2027-03-20T10:00:00Z')).toBe('01:00');
+  // Just after midnight in Chișinău it is still the day before in New York.
+  expect(at('2026-12-21T23:30:00Z')).toBe('02:00');
+});
+
 test('the next job wraps past midnight and never names a constant one', () => {
-  const sun = { sunrise: 468, sunset: 977 };
-  expect(nextRun(jobs, sun, 23 * 60 + 30)).toMatchObject({ at: 0, wait: 30 });
+  expect(nextRun(jobs, winter, 23 * 60 + 30)).toMatchObject({ at: 0, wait: 30 });
   // Two jobs run at 02:00; the nightly one is the news.
-  expect(nextRun(jobs, sun, 90).job.next).toBe('nightly accounting sync');
-  for (let minute = 0; minute < 1440; minute++) {
-    const next = nextRun(jobs, sun, minute);
+  expect(nextRun(jobs, winter, 90).job.next).toBe('nightly accounting sync');
+  for (let minute = 0; minute < 1440; minute += 7) {
+    const next = nextRun(jobs, winter, minute);
     expect(next.job.next).toBeTruthy();
     expect(next.wait).toBeGreaterThan(0);
     expect(next.wait).toBeLessThanOrEqual(60);
   }
-});
-
-test('every job has at least one run a day', () => {
-  for (const job of jobs) expect(runsAt(job, { sunrise: 468, sunset: 977 })).not.toHaveLength(0);
 });

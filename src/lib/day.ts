@@ -5,10 +5,10 @@ const CHISINAU = { lat: 47.0105, lon: 28.8638, timeZone: 'Europe/Chisinau' };
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-/** Year, month, day, and minutes since midnight on the clock in Chișinău. */
-export function chisinauClock(date: Date) {
+/** Year, month, day, and minutes since midnight, in Chișinău unless told otherwise. */
+export function localClock(date: Date, timeZone = CHISINAU.timeZone) {
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: CHISINAU.timeZone,
+    timeZone,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
@@ -27,7 +27,7 @@ export function chisinauClock(date: Date) {
 
 /** Sunrise and sunset in Chișinău for the date's local day, in local minutes since midnight. */
 export function sunTimes(date: Date) {
-  const { year, month, day } = chisinauClock(date);
+  const { year, month, day } = localClock(date);
   const noonUtc = Date.UTC(year, month - 1, day, 12);
   const dayOfYear = Math.round((noonUtc - Date.UTC(year, 0, 1, 12)) / 86_400_000) + 1;
 
@@ -57,7 +57,7 @@ export function sunTimes(date: Date) {
     (180 / Math.PI);
 
   // At noon UTC the local clock already shows the day's offset, daylight saving included.
-  const offset = chisinauClock(new Date(noonUtc)).minutes - 720;
+  const offset = localClock(new Date(noonUtc)).minutes - 720;
   const solarNoon = 720 - 4 * CHISINAU.lon - equationOfTime + offset;
   return {
     sunrise: Math.round(solarNoon - 4 * hourAngle),
@@ -67,25 +67,33 @@ export function sunTimes(date: Date) {
 
 export type Sun = ReturnType<typeof sunTimes>;
 
-/** Minutes since midnight at which the job runs. */
-export function runsAt(job: Job, sun: Sun): number[] {
-  const { schedule } = job;
-  if (schedule.kind === 'sun') return [sun.sunrise, sun.sunset];
-  if (schedule.kind === 'at') return [schedule.minutes];
-  return Array.from({ length: DAY / schedule.minutes }, (_, i) => i * schedule.minutes);
+/** Minutes since midnight in Chișinău at which the job runs on the date's day. */
+export function runsAt({ schedule }: Job, date: Date): number[] {
+  if (schedule.kind === 'every') {
+    return Array.from({ length: DAY / schedule.minutes }, (_, i) => i * schedule.minutes);
+  }
+  // The two cities change their clocks on different weekends, so the gap is measured, not assumed.
+  const ahead = localClock(date).minutes - localClock(date, 'America/New_York').minutes;
+  return [(schedule.minutes + ahead + DAY) % DAY];
 }
 
 /** The first noteworthy run after the given minute, wrapping past midnight. */
-export function nextRun(jobs: Job[], sun: Sun, minute: number) {
+export function nextRun(jobs: Job[], date: Date, minute: number) {
   return jobs
     .filter((job) => job.next)
-    .flatMap((job) =>
-      runsAt(job, sun).map((at) => ({ job, at, wait: (at - minute + DAY) % DAY || DAY })),
-    )
+    .flatMap((job) => {
+      const runs = runsAt(job, date);
+      return runs.map((at) => ({
+        job,
+        at,
+        wait: (at - minute + DAY) % DAY || DAY,
+        perDay: runs.length,
+      }));
+    })
     .reduce((a, b) => {
       if (a.wait !== b.wait) return a.wait < b.wait ? a : b;
       // At the same minute, the rarer job is the more interesting one.
-      return runsAt(a.job, sun).length <= runsAt(b.job, sun).length ? a : b;
+      return a.perDay <= b.perDay ? a : b;
     });
 }
 

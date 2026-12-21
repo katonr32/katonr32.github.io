@@ -76,6 +76,9 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'Cameras checked' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Logistics accounting' })).toBeVisible();
-    await expect(page.locator('[data-slider]')).toBeHidden();
+    // The time of the build must not be shown as the time now.
+    for (const part of ['slider', 'readout', 'now']) {
+      await expect(page.locator(`[data-${part}]`)).toBeHidden();
+    }
   });
 });
