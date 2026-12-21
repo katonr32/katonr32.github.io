@@ -1,0 +1,214 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Entries from '../components/Entries.astro';
+import { education, experience, extra, skills } from '../data/career';
+import { site } from '../data/site';
+
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const short = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+
+<Base
+  title="CV"
+  description="CV of Dumitru Vataman, backend-focused full-stack developer in Chișinău."
+  noindex
+>
+  <div class="wrap cv">
+    <header>
+      <div>
+        <h1>{site.name}</h1>
+        <p>Backend-focused full-stack developer, Chișinău, Moldova</p>
+        <p class="links">
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <a href={site.linkedin}>LinkedIn</a>
+          <a href={site.github}>GitHub</a>
+          <a class="print-only" href={Astro.site?.href}>
+            {short(Astro.site?.href ?? '')}
+          </a>
+        </p>
+      </div>
+      <a class="download" href={site.cvPdf} download>
+        Download as PDF
+      </a>
+    </header>
+
+    <section>
+      <h2>Experience</h2>
+      <Entries entries={experience} />
+    </section>
+
+    <section>
+      <h2>Selected projects</h2>
+      <ul role="list" class="projects">
+        {work.map(({ id, data }) => (
+          <li>
+            <h3>
+              <a href={new URL(`/work/${id}/`, Astro.site)}>{data.title}</a>
+            </h3>
+            <p>{data.summary}</p>
+            <p class="stack">{data.stack.slice(0, 6).join(', ')}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section>
+      <h2>Education and events</h2>
+      <Entries entries={[...education, extra]} />
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <dl>
+        {skills.map((skill) => (
+          <div>
+            <dt>{skill.name}</dt>
+            <dd>{skill.items}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .cv {
+    padding-top: clamp(2rem, 5vw, 4rem);
+    display: grid;
+    gap: clamp(2.25rem, 4vw, 3.25rem);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 1.25rem 2rem;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+    margin-bottom: 0.6rem;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.25rem;
+    margin-top: 0.3rem;
+  }
+
+  .download {
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 560;
+    text-decoration: none;
+    padding: 0.65rem 1.2rem;
+    border-radius: 6px;
+  }
+
+  .download:hover {
+    background: var(--link);
+  }
+
+  .projects {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 1.6rem 3.5rem;
+  }
+
+  .projects h3 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .projects li {
+    break-inside: avoid;
+  }
+
+  .stack {
+    font-size: 0.9375rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  dl {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 0 1.5rem;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  .print-only {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    dl div {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    :global(html) {
+      font-size: 9.6pt;
+      line-height: 1.38;
+    }
+
+    .cv {
+      padding: 0;
+      gap: 1.15rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.25rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .download {
+      display: none;
+    }
+
+    .print-only {
+      display: inline;
+    }
+
+    .projects {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem 1.75rem;
+    }
+
+    .projects h3 {
+      font-size: 1rem;
+    }
+
+    dl {
+      gap: 0.2rem;
+    }
+
+    dl div {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+  }
+</style>

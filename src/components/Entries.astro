@@ -1,0 +1,75 @@
+---
+interface Props {
+  entries: { role: string; place: string; when: string; detail?: string }[];
+}
+const { entries } = Astro.props;
+---
+
+<ol role="list">
+  {entries.map((entry) => (
+    <li>
+      <p class="when">{entry.when}</p>
+      <div>
+        <h3>{entry.role}</h3>
+        <p>{entry.place}</p>
+        {entry.detail && <p class="detail">{entry.detail}</p>}
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1.6rem;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 0.2rem 1.5rem;
+    break-inside: avoid;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+
+  .when {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detail {
+    margin-top: 0.35rem;
+    max-width: 36em;
+  }
+
+  @media (max-width: 40rem) {
+    li {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    ol {
+      gap: 0.7rem;
+    }
+
+    li {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
+    h3 {
+      font-size: 1rem;
+    }
+
+    .detail {
+      margin-top: 0.1rem;
+      max-width: none;
+    }
+  }
+</style>

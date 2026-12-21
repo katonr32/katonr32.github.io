@@ -1,0 +1,108 @@
+---
+interface Props {
+  steps: { title: string; items: string[] }[];
+}
+const { steps } = Astro.props;
+---
+
+<figure>
+  <ol role="list" style={`--steps:${steps.length}`}>
+    {steps.map((step) => (
+      <li>
+        <h3>{step.title}</h3>
+        <ul>
+          {step.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </li>
+    ))}
+  </ol>
+  <figcaption>How information moves through the system.</figcaption>
+</figure>
+
+<style>
+  ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--steps), 1fr);
+    gap: 3.5rem;
+  }
+
+  ol > li {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25rem 1.4rem 1.4rem;
+  }
+
+  /* The connector is a line with a head, drawn in the gap before each step but the first. */
+  ol > li + li::before,
+  ol > li + li::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+  }
+
+  ol > li + li::before {
+    right: calc(100% + 1px);
+    width: 3.5rem;
+    border-top: 2px solid var(--ink);
+    transform: scaleX(0.7);
+  }
+
+  ol > li + li::after {
+    right: calc(100% + 0.55rem);
+    width: 0.6rem;
+    height: 0.6rem;
+    border: solid var(--ink);
+    border-width: 2px 2px 0 0;
+    transform: translateY(calc(-50% + 1px)) rotate(45deg);
+  }
+
+  h3 {
+    font-size: 1.0625rem;
+    margin-bottom: 0.6rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    color: var(--muted);
+    display: grid;
+    gap: 0.3rem;
+    line-height: 1.4;
+  }
+
+  figcaption {
+    margin-top: 0.9rem;
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 50rem) {
+    ol {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+
+    ol > li + li::before {
+      top: -2.2rem;
+      right: auto;
+      left: 50%;
+      width: 0;
+      height: 1.9rem;
+      border-top: 0;
+      border-left: 2px solid var(--ink);
+      transform: translateX(-50%);
+    }
+
+    ol > li + li::after {
+      top: -0.95rem;
+      right: auto;
+      left: 50%;
+      transform: translateX(-50%) rotate(135deg);
+    }
+  }
+</style>

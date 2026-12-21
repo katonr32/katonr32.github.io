@@ -1,0 +1,60 @@
+---
+import Base from '../layouts/Base.astro';
+import Entries from '../components/Entries.astro';
+import { education, experience, extra } from '../data/career';
+---
+
+<Base
+  title="About"
+  description="Dumitru Vataman: Ruby developer at Salt Edge, founder of Nova Dip IT, and student of Applied Informatics in Chișinău."
+>
+  <div class="wrap page">
+    <h1>I like the part after “it works”.</h1>
+    <div class="text">
+      <p class="lead">
+        Making something work once is the fun part. Making it work at 02:00 on a Sunday, when the
+        other company’s website has changed and nobody is awake, is the part I find interesting.
+      </p>
+      <p>
+        During the week I write Ruby at Salt Edge. Through my own company, Nova Dip IT, I build
+        platforms for a law firm, a trucking company, a sports club, a dental practice and a large
+        private property. That means talking to the people who will use the system, designing it,
+        writing it, putting it on a server and answering when something breaks.
+      </p>
+      <p>
+        I am also studying Applied Informatics at Moldova State University. I work in Romanian,
+        Russian and English.
+      </p>
+    </div>
+
+    <section aria-labelledby="path">
+      <h2 id="path">So far</h2>
+      <Entries entries={experience} />
+    </section>
+    <section aria-labelledby="study">
+      <h2 id="study">Education and events</h2>
+      <Entries entries={[...education, extra]} />
+    </section>
+    <p>
+      The short version is on my <a href="/cv/">CV</a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding-top: clamp(2.5rem, 6vw, 5rem);
+    display: grid;
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .text {
+    display: grid;
+    gap: 1.25rem;
+    max-width: var(--text);
+  }
+
+  h2 {
+    margin-bottom: 1.75rem;
+  }
+</style>

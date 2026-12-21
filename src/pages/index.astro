@@ -1,0 +1,191 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import DayStrip from '../components/DayStrip.astro';
+
+const work = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
+const featured = work.filter((p) => p.data.featured);
+const others = work.filter((p) => !p.data.featured);
+---
+
+<Base>
+  <section class="wrap hero">
+    <h1>I build software that works the night shift.</h1>
+    <p class="lead">
+      I’m Dumitru, a backend-focused full-stack developer in Chișinău. I write Ruby at Salt Edge and
+      run Nova Dip IT, where I build platforms for clients in Moldova, France and the US, and look
+      after them once they are live.
+    </p>
+  </section>
+
+  <DayStrip />
+
+  <section class="wrap work" id="work" aria-labelledby="work-title">
+    <h2 id="work-title">Selected work</h2>
+    <ol role="list">
+      {featured.map(({ id, data }, i) => (
+        <li>
+          <a href={`/work/${id}/`}>
+            <Image
+              class="shot"
+              src={data.cover}
+              alt=""
+              widths={[480, 800, 1200]}
+              sizes="(max-width: 52rem) 90vw, 44rem"
+              loading={i === 0 ? 'eager' : 'lazy'}
+            />
+            <div>
+              <h3>{data.title}</h3>
+              <p>{data.summary}</p>
+              <p class="stack">{data.stack.slice(0, 4).join(', ')}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <h2 class="more">Websites</h2>
+    <ul role="list" class="others">
+      {others.map(({ id, data }) => (
+        <li>
+          <h3>
+            <a href={`/work/${id}/`}>{data.title}</a>
+          </h3>
+          <p>{data.summary}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap how" aria-labelledby="how-title">
+    <h2 id="how-title">How I work</h2>
+    <dl>
+      <div>
+        <dt>I stay after launch</dt>
+        <dd>
+          Hosting, backups, updates and fixes are part of the job. The systems on this page are ones
+          I still look after.
+        </dd>
+      </div>
+      <div>
+        <dt>Nothing ships on trust</dt>
+        <dd>
+          Changes go through a pull request and automated checks before they reach the people using
+          the system.
+        </dd>
+      </div>
+      <div>
+        <dt>AI helps, I answer for it</dt>
+        <dd>
+          I use AI coding agents every day. I decide what gets built, review what they write, and am
+          responsible for what goes live.
+        </dd>
+      </div>
+    </dl>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: clamp(2.25rem, 5vw, 4rem) clamp(2.5rem, 5vw, 4rem);
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .hero h1 {
+    max-width: 15em;
+  }
+
+  .work {
+    padding-top: var(--gap-section);
+  }
+
+  ol,
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .work > h2 {
+    margin-bottom: 2.25rem;
+  }
+
+  ol {
+    display: grid;
+    gap: clamp(3rem, 6vw, 5rem);
+  }
+
+  ol a {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 1.5rem clamp(1.75rem, 4vw, 3.5rem);
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  ol h3 {
+    font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.85rem);
+    margin-bottom: 0.7rem;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
+  }
+
+  ol a:hover h3 {
+    color: var(--link);
+    text-decoration-color: currentColor;
+  }
+
+  .stack {
+    margin-top: 0.9rem;
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  .work > .more {
+    margin: clamp(3.5rem, 7vw, 6rem) 0 1.5rem;
+  }
+
+  .others {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem 3.5rem;
+  }
+
+  .others h3 {
+    margin-bottom: 0.45rem;
+  }
+
+  .how {
+    padding-top: var(--gap-section);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+    gap: 2rem clamp(1.75rem, 4vw, 3.5rem);
+  }
+
+  dl {
+    display: grid;
+    gap: 2rem;
+  }
+
+  dt {
+    font-weight: 620;
+    font-size: 1.25rem;
+    letter-spacing: -0.012em;
+    margin-bottom: 0.35rem;
+  }
+
+  dd {
+    max-width: 36em;
+  }
+
+  @media (max-width: 52rem) {
+    ol a,
+    .how {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

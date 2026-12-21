@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" noindex>
+  <div class="wrap">
+    <h1>There is no page here.</h1>
+    <p class="lead">
+      The address may have changed. Everything on this site can be reached from the
+      <a href="/">home page</a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .wrap {
+    padding-top: clamp(3rem, 8vw, 7rem);
+    display: grid;
+    gap: 1.25rem;
+  }
+</style>
