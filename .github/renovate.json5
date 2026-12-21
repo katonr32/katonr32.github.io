@@ -1,0 +1,33 @@
+// Nothing merges on its own: the owner merges every pull request.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', ':semanticCommits', 'helpers:pinGitHubActionDigestsToSemver'],
+  timezone: 'Europe/Chisinau',
+  schedule: ['* * * * 0,1,6'],
+  labels: ['dependencies'],
+  automerge: false,
+  minimumReleaseAge: '7 days',
+  vulnerabilityAlerts: {
+    labels: ['dependencies', 'security'],
+    minimumReleaseAge: null,
+    schedule: ['at any time'],
+  },
+  packageRules: [
+    {
+      description: 'One pull request per ecosystem for minor and patch updates',
+      matchManagers: ['npm'],
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest', 'pinDigest'],
+      groupName: 'npm (minor and patch)',
+    },
+    {
+      matchManagers: ['github-actions'],
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest', 'pinDigest'],
+      groupName: 'GitHub Actions (minor and patch)',
+    },
+    {
+      matchUpdateTypes: ['major'],
+      minimumReleaseAge: '30 days',
+      labels: ['dependencies', 'major'],
+    },
+  ],
+}
